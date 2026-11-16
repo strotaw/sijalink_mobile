@@ -62,21 +62,21 @@ class AttendanceDetailPage extends StatelessWidget {
     final masuk = _cari(PresensiJenis.checkIn);
     final pulang = _cari(PresensiJenis.checkOut);
     final izin = _cari(PresensiJenis.izin);
-    final terlambat =
-        masuk == null ? null : hitungTerlambatMenit(masuk.jam);
+    final terlambat = masuk == null ? null : hitungTerlambatMenit(masuk.jam);
 
     return Scaffold(
       backgroundColor: AppColors.primaryDark,
       appBar: AppBar(
-          title: const Text('Detail Presensi'),
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white),
+        title: const Text('Detail Presensi'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.primary, AppColors.primaryDark],
+            colors: [AppColors.customerBlue, AppColors.primary],
           ),
         ),
         child: ListView(
@@ -92,14 +92,16 @@ class AttendanceDetailPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_tgl(tanggal),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.textDark)),
+                    Text(
+                      _tgl(tanggal),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.textDark,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Batas masuk: $kBatasMasuk',
-                        style: AppStyles.caption),
+                    Text('Batas masuk: $kBatasMasuk', style: AppStyles.caption),
                   ],
                 ),
               ),
@@ -120,39 +122,51 @@ class AttendanceDetailPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Rincian',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: AppColors.textDark)),
+                    const Text(
+                      'Rincian',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: AppColors.textDark,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     if (masuk != null)
-                      _baris(Icons.login, AppColors.success,
-                          'Check-In', masuk.jam),
+                      _baris(
+                        Icons.login,
+                        AppColors.success,
+                        'Check-In',
+                        masuk.jam,
+                      ),
                     if (pulang != null)
-                      _baris(Icons.logout, AppColors.warning,
-                          'Check-Out', pulang.jam),
+                      _baris(
+                        Icons.logout,
+                        AppColors.warning,
+                        'Check-Out',
+                        pulang.jam,
+                      ),
                     if (izin != null)
-                      _baris(Icons.medical_services_outlined,
-                          AppColors.info,
-                          izin.keterangan ?? 'Izin', izin.jam),
-                    if (masuk == null &&
-                        pulang == null &&
-                        izin == null)
-                      Text('Belum ada presensi hari ini',
-                          style: AppStyles.caption),
-                    if ((masuk?.fotoPath ?? pulang?.fotoPath) !=
-                        null) ...[
+                      _baris(
+                        Icons.medical_services_outlined,
+                        AppColors.info,
+                        izin.keterangan ?? 'Izin',
+                        izin.jam,
+                      ),
+                    if (masuk == null && pulang == null && izin == null)
+                      Text(
+                        'Belum ada presensi hari ini',
+                        style: AppStyles.caption,
+                      ),
+                    if ((masuk?.fotoPath ?? pulang?.fotoPath) != null) ...[
                       const SizedBox(height: 14),
                       ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(16),
                         child: Image.file(
-                            File(masuk?.fotoPath ??
-                                pulang!.fotoPath!),
-                            height: 180,
-                            width: double.infinity,
-                            fit: BoxFit.cover),
+                          File(masuk?.fotoPath ?? pulang!.fotoPath!),
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ],
                   ],
@@ -169,7 +183,10 @@ class AttendanceDetailPage extends StatelessWidget {
   /// Kartu status: merah terlambat, hijau tepat waktu,
   /// biru kalau hari itu izin.
   Widget _statusKartu(
-      PresensiRecord? masuk, PresensiRecord? izin, int? terlambat) {
+    PresensiRecord? masuk,
+    PresensiRecord? izin,
+    int? terlambat,
+  ) {
     if (izin != null) {
       return _kartuStatus(
         bg: AppColors.infoBg,
@@ -194,8 +211,7 @@ class AttendanceDetailPage extends StatelessWidget {
         warna: AppColors.danger,
         icon: Icons.schedule,
         judul: 'Terlambat ${teksTerlambat(terlambat)}',
-        teks:
-            'Masuk ${masuk.jam} — batas masuk $kBatasMasuk.',
+        teks: 'Masuk ${masuk.jam} — batas masuk $kBatasMasuk.',
       );
     }
     return _kartuStatus(
@@ -213,54 +229,57 @@ class AttendanceDetailPage extends StatelessWidget {
     required IconData icon,
     required String judul,
     required String teks,
-  }) =>
-      Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: warna, size: 30),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(judul,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: warna)),
-                  const SizedBox(height: 2),
-                  Text(teks,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textDark)),
-                ],
+  }) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: warna, size: 30),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                judul,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: warna,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                teks,
+                style: const TextStyle(fontSize: 12, color: AppColors.textDark),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
-  Widget _baris(
-      IconData icon, Color warna, String label, String jam) {
+  Widget _baris(IconData icon, Color warna, String label, String jam) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Icon(icon, color: warna, size: 18),
           const SizedBox(width: 8),
-          Expanded(
-              child: Text(label, style: AppStyles.caption)),
-          Text(jam,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: AppColors.textDark)),
+          Expanded(child: Text(label, style: AppStyles.caption)),
+          Text(
+            jam,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: AppColors.textDark,
+            ),
+          ),
         ],
       ),
     );
@@ -274,7 +293,7 @@ class AttendanceDetailPage extends StatelessWidget {
       'Kamis',
       'Jumat',
       'Sabtu',
-      'Minggu'
+      'Minggu',
     ];
     const bulan = [
       'Jan',
@@ -288,7 +307,7 @@ class AttendanceDetailPage extends StatelessWidget {
       'Sep',
       'Okt',
       'Nov',
-      'Des'
+      'Des',
     ];
     return '${hari[d.weekday - 1]}, ${d.day} ${bulan[d.month - 1]} ${d.year}';
   }

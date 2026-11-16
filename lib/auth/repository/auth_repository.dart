@@ -4,15 +4,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/auth_user.dart';
 
-/// Auth dummy role teknisi. Nanti ganti isi login() pakai API/database.
+/// Auth demo untuk role teknisi dan pelanggan. Nanti ganti dengan API/database.
 class AuthRepository {
   static const _key = 'sijalink_auth_user';
 
-  // Dummy: email + password + role teknisi.
+  // Akun demo email + password untuk kedua role.
   static const _dummyEmail = 'teknisi@sijalink.id';
   static const _dummyPassword = 'teknisi123';
   static const _dummyNama = 'Dika Pratama';
   static const _dummyRole = 'teknisi';
+  static const _customerEmail = 'pelanggan@sijalink.id';
+  static const _customerPassword = 'pelanggan123';
+  static const _customerNama = 'Hanni Christopher';
 
   /// Return user bila email+password cocok dummy, null bila salah.
   Future<AuthUser?> login({
@@ -30,6 +33,15 @@ class AuthRepository {
       await simpan(user);
       return user;
     }
+    if (e == _customerEmail && password == _customerPassword) {
+      const user = AuthUser(
+        nama: _customerNama,
+        email: _customerEmail,
+        role: 'customer',
+      );
+      await simpan(user);
+      return user;
+    }
     return null;
   }
 
@@ -38,8 +50,7 @@ class AuthRepository {
     final raw = prefs.getString(_key);
     if (raw == null) return null;
     try {
-      return AuthUser.fromJson(
-          jsonDecode(raw) as Map<String, dynamic>);
+      return AuthUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       return null;
     }

@@ -3,9 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../bloc/auth_cubit.dart';
+import 'forgot_password_page.dart';
 
-/// Halaman login teknisi: email + password saja.
-/// Dummy: teknisi@sijalink.id / teknisi123 (role teknisi).
+/// Halaman login untuk akun teknisi dan pelanggan.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -28,13 +28,14 @@ class _LoginPageState extends State<LoginPage> {
   void _masuk() {
     FocusScope.of(context).unfocus();
     context.read<AuthCubit>().login(
-          email: _email.text,
-          password: _password.text,
-        );
+      email: _email.text,
+      password: _password.text,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height < 700;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
@@ -42,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.primary, AppColors.primaryDark],
+            colors: [AppColors.customerBlue, AppColors.primary],
           ),
         ),
         child: SafeArea(
@@ -50,38 +51,32 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Area atas 30%: judul naik 60px.
+              // Header ringkas di atas panel form.
               Expanded(
-                flex: 3,
+                flex: compact ? 2 : 3,
                 child: Align(
                   alignment: Alignment.center,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
-                    child: Transform.translate(
-                      offset: const Offset(0, -60),
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Selamat Datang!',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 45,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Selamat Datang!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: compact ? 32 : 38,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
-                          SizedBox(height: 8),
-                          Text(
-                            'Masuk untuk mengakses akun dan layanan Anda',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Masuk untuk mengakses akun dan layanan Anda',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: Colors.white70),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -89,16 +84,17 @@ class _LoginPageState extends State<LoginPage> {
               // Panel putih 70% bawah, kiri atas round 75,
               // kanan atas lurus.
               Expanded(
-                flex: 7,
+                flex: compact ? 8 : 7,
                 child: Container(
                   width: double.infinity,
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.customerPanel,
                     borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(75),
+                      topLeft: Radius.circular(32),
+                      topRight: Radius.circular(32),
                     ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  padding: EdgeInsets.fromLTRB(24, compact ? 22 : 28, 24, 24),
                   child: SingleChildScrollView(
                     child: BlocConsumer<AuthCubit, AuthState>(
                       listener: (context, state) {
@@ -111,41 +107,48 @@ class _LoginPageState extends State<LoginPage> {
                         }
                       },
                       builder: (context, state) {
-                        final sibuk =
-                            state.status == AuthStatus.loading;
+                        final sibuk = state.status == AuthStatus.loading;
                         return Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.stretch,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Judul panel di kanan.
                             const Align(
-                              alignment: Alignment.centerRight,
+                              alignment: Alignment.centerLeft,
                               child: Text(
-                                'Welcome Back',
+                                'Masuk',
                                 style: TextStyle(
-                                  fontSize: 35,
+                                  fontSize: 28,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0B4C7C),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Gunakan email dan kata sandi akun Anda.',
+                                style: TextStyle(
+                                  color: AppColors.textGrey,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 20),
                             TextField(
                               controller: _email,
-                              keyboardType:
-                                  TextInputType.emailAddress,
+                              keyboardType: TextInputType.emailAddress,
                               enabled: !sibuk,
                               decoration: const InputDecoration(
                                 hintText: 'Email',
-                                hintStyle: TextStyle(
-                                    color: Color(0xFF0C6FA4)),
+                                hintStyle: TextStyle(color: Color(0xFF0C6FA4)),
                                 prefixIcon: Icon(
-                                    Icons.email_outlined,
-                                    color: Color(0xFF0C6FA4)),
-                                contentPadding:
-                                    EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6),
+                                  Icons.email_outlined,
+                                  color: Color(0xFF0C6FA4),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
                               ),
                               onSubmitted: (_) => _masuk(),
                             ),
@@ -157,18 +160,20 @@ class _LoginPageState extends State<LoginPage> {
                               decoration: InputDecoration(
                                 hintText: 'Password',
                                 hintStyle: const TextStyle(
-                                    color: Color(0xFF0C6FA4)),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6),
+                                  color: Color(0xFF0C6FA4),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
                                 prefixIcon: const Icon(
-                                    Icons.lock_outline,
-                                    color: Color(0xFF0C6FA4)),
+                                  Icons.lock_outline,
+                                  color: Color(0xFF0C6FA4),
+                                ),
                                 suffixIcon: IconButton(
-                                  onPressed: () => setState(() =>
-                                      _tampilPassword =
-                                          !_tampilPassword),
+                                  onPressed: () => setState(
+                                    () => _tampilPassword = !_tampilPassword,
+                                  ),
                                   icon: Icon(
                                     _tampilPassword
                                         ? Icons.visibility_off_outlined
@@ -182,9 +187,16 @@ class _LoginPageState extends State<LoginPage> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton(
-                                onPressed: sibuk ? null : () {},
+                                onPressed: sibuk
+                                    ? null
+                                    : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const ForgotPasswordPage(),
+                                        ),
+                                      ),
                                 child: const Text(
-                                  'Forgot Password?',
+                                  'Lupa kata sandi?',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
@@ -200,8 +212,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ? const SizedBox(
                                       width: 22,
                                       height: 22,
-                                      child:
-                                          CircularProgressIndicator(
+                                      child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
                                         color: Colors.white,
                                       ),
@@ -213,11 +224,10 @@ class _LoginPageState extends State<LoginPage> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: AppColors.infoBg,
-                                borderRadius:
-                                    BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                               child: const Text(
-                                'Dummy:\nteknisi@sijalink.id / teknisi123',
+                                'Akun demo teknisi: teknisi@sijalink.id / teknisi123\nAkun demo pelanggan: pelanggan@sijalink.id / pelanggan123',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.primary,

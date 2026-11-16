@@ -29,31 +29,27 @@ class PresensiRecord extends Equatable {
     this.fotoPath,
   });
 
-  factory PresensiRecord.fromJson(Map<String, dynamic> json) =>
-      PresensiRecord(
-        tanggal: DateTime.tryParse(
-                json['tanggal'] as String? ?? '') ??
-            DateTime.now(),
-        jenis: PresensiJenis.values.firstWhere(
-          (e) =>
-              e.name ==
-              (json['jenis'] as String? ?? 'checkIn'),
-          orElse: () => PresensiJenis.checkIn,
-        ),
-        jam: json['jam'] as String? ?? '',
-        keterangan: json['keterangan'] as String?,
-        fotoPath: json['fotoPath'] as String?,
-      );
+  factory PresensiRecord.fromJson(Map<String, dynamic> json) => PresensiRecord(
+    tanggal:
+        DateTime.tryParse(json['tanggal'] as String? ?? '') ?? DateTime.now(),
+    jenis: PresensiJenis.values.firstWhere(
+      (e) => e.name == (json['jenis'] as String? ?? 'checkIn'),
+      orElse: () => PresensiJenis.checkIn,
+    ),
+    jam: json['jam'] as String? ?? '',
+    keterangan: json['keterangan'] as String?,
+    fotoPath: json['fotoPath'] as String?,
+  );
 
   /// Payload JSON untuk database backend. File foto dikirim
   /// terpisah (multipart) lalu `fotoPath` diisi URL hasilnya.
   Map<String, dynamic> toJson() => {
-        'tanggal': tanggal.toIso8601String(),
-        'jenis': jenis.name,
-        'jam': jam,
-        if (keterangan != null) 'keterangan': keterangan,
-        if (fotoPath != null) 'fotoPath': fotoPath,
-      };
+    'tanggal': tanggal.toIso8601String(),
+    'jenis': jenis.name,
+    'jam': jam,
+    if (keterangan != null) 'keterangan': keterangan,
+    if (fotoPath != null) 'fotoPath': fotoPath,
+  };
 
   @override
   List<Object?> get props => [tanggal, jenis, jam];
@@ -94,9 +90,9 @@ class AttendanceState extends Equatable {
       KehadiranHarian('S', true),
       KehadiranHarian('M', true),
     ],
-    this.totalHadirBulanIni = 22,
-    this.totalTerlambat = 2,
-    this.totalIzin = 1,
+    this.totalHadirBulanIni = 0,
+    this.totalTerlambat = 0,
+    this.totalIzin = 0,
   });
 
   AttendanceState copyWith({
@@ -111,61 +107,103 @@ class AttendanceState extends Equatable {
     List<PresensiRecord>? riwayat,
     int? totalHadirBulanIni,
     int? totalIzin,
-  }) =>
-      AttendanceState(
-        sudahCheckIn: sudahCheckIn ?? this.sudahCheckIn,
-        sudahCheckOut: sudahCheckOut ?? this.sudahCheckOut,
-        jamMasuk: jamMasuk ?? this.jamMasuk,
-        jamKeluar: jamKeluar ?? this.jamKeluar,
-        fotoMasuk: fotoMasuk ?? this.fotoMasuk,
-        fotoKeluar: fotoKeluar ?? this.fotoKeluar,
-        izinHariIni: izinHariIni ?? this.izinHariIni,
-        izinTipe: izinTipe ?? this.izinTipe,
-        riwayat: riwayat ?? this.riwayat,
-        mingguIni: mingguIni,
-        totalHadirBulanIni:
-            totalHadirBulanIni ?? this.totalHadirBulanIni,
-        totalTerlambat: totalTerlambat,
-        totalIzin: totalIzin ?? this.totalIzin,
-      );
+  }) => AttendanceState(
+    sudahCheckIn: sudahCheckIn ?? this.sudahCheckIn,
+    sudahCheckOut: sudahCheckOut ?? this.sudahCheckOut,
+    jamMasuk: jamMasuk ?? this.jamMasuk,
+    jamKeluar: jamKeluar ?? this.jamKeluar,
+    fotoMasuk: fotoMasuk ?? this.fotoMasuk,
+    fotoKeluar: fotoKeluar ?? this.fotoKeluar,
+    izinHariIni: izinHariIni ?? this.izinHariIni,
+    izinTipe: izinTipe ?? this.izinTipe,
+    riwayat: riwayat ?? this.riwayat,
+    mingguIni: mingguIni,
+    totalHadirBulanIni: totalHadirBulanIni ?? this.totalHadirBulanIni,
+    totalTerlambat: totalTerlambat,
+    totalIzin: totalIzin ?? this.totalIzin,
+  );
 
-  int get hadirMingguIni =>
-      mingguIni.where((h) => h.hadir).length;
+  int get hadirMingguIni => mingguIni.where((h) => h.hadir).length;
 
-  int get izinBulanIni => riwayat
-      .where((r) => r.jenis == PresensiJenis.izin)
-      .length;
+  int get izinBulanIni =>
+      riwayat.where((r) => r.jenis == PresensiJenis.izin).length;
 
   @override
   List<Object?> get props => [
-        sudahCheckIn,
-        sudahCheckOut,
-        jamMasuk,
-        jamKeluar,
-        fotoMasuk,
-        fotoKeluar,
-        izinHariIni,
-        izinTipe,
-        riwayat,
-        totalHadirBulanIni,
-        totalIzin,
-      ];
+    sudahCheckIn,
+    sudahCheckOut,
+    jamMasuk,
+    jamKeluar,
+    fotoMasuk,
+    fotoKeluar,
+    izinHariIni,
+    izinTipe,
+    riwayat,
+    mingguIni,
+    totalHadirBulanIni,
+    totalTerlambat,
+    totalIzin,
+  ];
 }
 
 // ---------- Cubit ----------
 class AttendanceCubit extends Cubit<AttendanceState> {
   final AttendanceRepository _repository;
   AttendanceCubit({AttendanceRepository? repository})
-      : _repository = repository ?? DummyAttendanceRepository(),
-        super(const AttendanceState()) {
+    : _repository = repository ?? DummyAttendanceRepository(),
+      super(const AttendanceState()) {
     muatUlang();
   }
 
   Future<void> muatUlang() async {
     try {
-      final riwayat = await _repository.fetchRiwayat();
+      final records = await _repository.fetchRiwayat();
       if (isClosed) return;
-      emit(state.copyWith(riwayat: riwayat));
+      final now = DateTime.now();
+      bool sameDay(PresensiRecord r) =>
+          r.tanggal.year == now.year &&
+          r.tanggal.month == now.month &&
+          r.tanggal.day == now.day;
+      final today = records.where(sameDay).toList();
+      PresensiRecord? find(PresensiJenis type) {
+        for (final record in today) {
+          if (record.jenis == type) return record;
+        }
+        return null;
+      }
+
+      final masuk = find(PresensiJenis.checkIn);
+      final keluar = find(PresensiJenis.checkOut);
+      final izin = find(PresensiJenis.izin);
+      emit(
+        state.copyWith(
+          riwayat: records,
+          sudahCheckIn: masuk != null,
+          sudahCheckOut: keluar != null,
+          jamMasuk: masuk?.jam,
+          jamKeluar: keluar?.jam,
+          fotoMasuk: masuk?.fotoPath,
+          fotoKeluar: keluar?.fotoPath,
+          izinHariIni: izin?.keterangan,
+          izinTipe: izin?.keterangan?.split(' - ').first,
+          totalHadirBulanIni: records
+              .where(
+                (r) =>
+                    r.jenis == PresensiJenis.checkIn &&
+                    r.tanggal.year == now.year &&
+                    r.tanggal.month == now.month,
+              )
+              .length,
+          totalIzin: records
+              .where(
+                (r) =>
+                    r.jenis == PresensiJenis.izin &&
+                    r.tanggal.year == now.year &&
+                    r.tanggal.month == now.month,
+              )
+              .length,
+        ),
+      );
     } catch (_) {}
   }
 
@@ -174,55 +212,77 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
   }
 
-  void checkIn(String fotoPath) {
-    final jam = jamSekarang();
-    emit(state.copyWith(
-      sudahCheckIn: true,
-      jamMasuk: jam,
-      fotoMasuk: fotoPath,
-      riwayat: [
-        PresensiRecord(
-            tanggal: DateTime.now(),
-            jenis: PresensiJenis.checkIn,
-            jam: jam,
-            fotoPath: fotoPath),
-        ...state.riwayat,
-      ],
-      totalHadirBulanIni: state.totalHadirBulanIni + 1,
-    ));
+  Future<void> checkIn(String fotoPath) async {
+    if (state.sudahCheckIn ||
+        state.sudahCheckOut ||
+        state.izinHariIni != null) {
+      throw StateError('Presensi hari ini sudah tercatat.');
+    }
+    final record = PresensiRecord(
+      tanggal: DateTime.now(),
+      jenis: PresensiJenis.checkIn,
+      jam: jamSekarang(),
+      fotoPath: fotoPath,
+    );
+    await _repository.simpanPresensi(record);
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        sudahCheckIn: true,
+        jamMasuk: record.jam,
+        fotoMasuk: fotoPath,
+        riwayat: [record, ...state.riwayat],
+        totalHadirBulanIni: state.totalHadirBulanIni + 1,
+      ),
+    );
   }
 
-  void checkOut(String fotoPath) {
-    final jam = jamSekarang();
-    emit(state.copyWith(
-      sudahCheckOut: true,
-      jamKeluar: jam,
-      fotoKeluar: fotoPath,
-      riwayat: [
-        PresensiRecord(
-            tanggal: DateTime.now(),
-            jenis: PresensiJenis.checkOut,
-            jam: jam,
-            fotoPath: fotoPath),
-        ...state.riwayat,
-      ],
-    ));
+  Future<void> checkOut(String fotoPath) async {
+    if (!state.sudahCheckIn || state.sudahCheckOut) {
+      throw StateError(
+        'Check-in belum tercatat atau check-out sudah dilakukan.',
+      );
+    }
+    final record = PresensiRecord(
+      tanggal: DateTime.now(),
+      jenis: PresensiJenis.checkOut,
+      jam: jamSekarang(),
+      fotoPath: fotoPath,
+    );
+    await _repository.simpanPresensi(record);
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        sudahCheckOut: true,
+        jamKeluar: record.jam,
+        fotoKeluar: fotoPath,
+        riwayat: [record, ...state.riwayat],
+      ),
+    );
   }
 
-  void ajukanIzin(String tipe, String keterangan) {
-    final jam = jamSekarang();
-    emit(state.copyWith(
-      izinHariIni: '$tipe — $keterangan',
-      izinTipe: tipe,
-      riwayat: [
-        PresensiRecord(
-            tanggal: DateTime.now(),
-            jenis: PresensiJenis.izin,
-            jam: jam,
-            keterangan: '$tipe — $keterangan'),
-        ...state.riwayat,
-      ],
-      totalIzin: state.totalIzin + 1,
-    ));
+  Future<void> ajukanIzin(String tipe, String keterangan) async {
+    if (state.sudahCheckIn || state.izinHariIni != null) {
+      throw StateError('Izin hanya dapat diajukan sebelum check-in.');
+    }
+    if (tipe.trim().isEmpty || keterangan.trim().isEmpty) {
+      throw ArgumentError('Jenis izin dan keterangan wajib diisi.');
+    }
+    final record = PresensiRecord(
+      tanggal: DateTime.now(),
+      jenis: PresensiJenis.izin,
+      jam: jamSekarang(),
+      keterangan: '$tipe - $keterangan',
+    );
+    await _repository.simpanPresensi(record);
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        izinHariIni: record.keterangan,
+        izinTipe: tipe,
+        riwayat: [record, ...state.riwayat],
+        totalIzin: state.totalIzin + 1,
+      ),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../../core/storage/asset_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/responsive.dart';
@@ -11,8 +12,7 @@ class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
 
   @override
-  State<EditProfilePage> createState() =>
-      _EditProfilePageState();
+  State<EditProfilePage> createState() => _EditProfilePageState();
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
@@ -60,10 +60,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary,
-              AppColors.primaryDark
-            ],
+            colors: [AppColors.customerBlue, AppColors.primary],
           ),
         ),
         child: Column(
@@ -83,61 +80,45 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 padding: const EdgeInsets.all(20),
                 child: SingleChildScrollView(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Foto profil (bisa diganti).
                       Center(
                         child: Stack(
                           children: [
                             Container(
-                              padding:
-                                  const EdgeInsets.all(
-                                      3),
+                              padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: AppColors
-                                        .primary,
-                                    width: 2),
+                                  color: AppColors.primary,
+                                  width: 2,
+                                ),
                               ),
-                              child: BlocBuilder<
-                                  ProfileCubit,
-                                  ProfileState>(
-                                builder: (context,
-                                        p) =>
-                                    ProfileAvatar(
-                                        profile: p,
-                                        radius: context
-                                            .rs(44)),
+                              child: BlocBuilder<ProfileCubit, ProfileState>(
+                                builder: (context, p) => ProfileAvatar(
+                                  profile: p,
+                                  radius: context.rs(44),
+                                ),
                               ),
                             ),
                             Positioned(
                               bottom: 0,
                               right: 0,
                               child: InkWell(
-                                borderRadius:
-                                    BorderRadius
-                                        .circular(100),
-                                onTap: () =>
-                                    _pilihFoto(
-                                        context),
+                                borderRadius: BorderRadius.circular(100),
+                                onTap: () => _pilihFoto(context),
                                 child: Container(
-                                  padding:
-                                      const EdgeInsets
-                                          .all(8),
-                                  decoration:
-                                      const BoxDecoration(
-                                    color: AppColors
-                                        .primary,
-                                    shape:
-                                        BoxShape.circle,
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
-                                      Icons
-                                          .camera_alt_rounded,
-                                      color: Colors.white,
-                                      size: 18),
+                                    Icons.camera_alt_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
@@ -145,63 +126,67 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _field('Nama Lengkap', _nama,
-                          Icons.person_outlined,
-                          editable: false),
-                      _field('Role', _role,
-                          Icons.work_outlined,
-                          editable: false),
-                      _field('Alamat', _alamat,
-                          Icons.location_on_outlined,
-                          maxLines: 2),
-                      _field('Telepon', _telp,
-                          Icons.phone_outlined,
-                          keyboard:
-                              TextInputType.phone),
-                      _field('Mikrotik', _mikrotik,
-                          Icons.dns_outlined,
-                          editable: false),
-                      _field('Email', _email,
-                          Icons.email_outlined,
-                          keyboard: TextInputType
-                              .emailAddress),
+                      _field(
+                        'Nama Lengkap',
+                        _nama,
+                        Icons.person_outlined,
+                        editable: false,
+                      ),
+                      _field(
+                        'Role',
+                        _role,
+                        Icons.work_outlined,
+                        editable: false,
+                      ),
+                      _field(
+                        'Alamat',
+                        _alamat,
+                        Icons.location_on_outlined,
+                        maxLines: 2,
+                      ),
+                      _field(
+                        'Telepon',
+                        _telp,
+                        Icons.phone_outlined,
+                        keyboard: TextInputType.phone,
+                      ),
+                      _field(
+                        'Mikrotik',
+                        _mikrotik,
+                        Icons.dns_outlined,
+                        editable: false,
+                      ),
+                      _field(
+                        'Email',
+                        _email,
+                        Icons.email_outlined,
+                        keyboard: TextInputType.emailAddress,
+                      ),
                       const SizedBox(height: 8),
                       Center(
                         child: FractionallySizedBox(
                           widthFactor: 0.5,
                           child: ElevatedButton.icon(
-                          onPressed: () {
-                            context
-                                .read<ProfileCubit>()
-                                .update(
-                                  alamat:
-                                      _alamat.text,
-                                  telp: _telp.text,
-                                  email:
-                                      _email.text,
-                                );
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(
-                                    context)
-                                .showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Profil berhasil disimpan'),
-                                behavior:
-                                    SnackBarBehavior
-                                        .floating,
-                                shape:
-                                    StadiumBorder(),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                              Icons.save_outlined),
-                          label:
-                              const Text('Simpan'),
+                            onPressed: () {
+                              context.read<ProfileCubit>().update(
+                                alamat: _alamat.text,
+                                telp: _telp.text,
+                                email: _email.text,
+                              );
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Profil berhasil disimpan'),
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: StadiumBorder(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.save_outlined),
+                            label: const Text('Simpan'),
+                          ),
                         ),
                       ),
-                    ),
                     ],
                   ),
                 ),
@@ -217,14 +202,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
   /// upload, hapus file lama bila diganti/dihapus. Avatar di
   /// profil + dashboard ikut berubah via ProfileCubit.
   Future<void> _pilihFoto(BuildContext context) async {
-    final punyaFoto =
-        context.read<ProfileCubit>().state.fotoPath != null;
+    final punyaFoto = context.read<ProfileCubit>().state.fotoPath != null;
     final aksi = await showModalBottomSheet<String>(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) => SafeArea(
         child: Column(
@@ -232,30 +214,31 @@ class _EditProfilePageState extends State<EditProfilePage> {
           children: [
             ListTile(
               leading: const Icon(
-                  Icons.camera_alt_rounded,
-                  color: AppColors.primary),
+                Icons.camera_alt_rounded,
+                color: AppColors.primary,
+              ),
               title: const Text('Ambil Foto'),
-              onTap: () =>
-                  Navigator.pop(context, 'kamera'),
+              onTap: () => Navigator.pop(context, 'kamera'),
             ),
             ListTile(
               leading: const Icon(
-                  Icons.photo_library_rounded,
-                  color: AppColors.primary),
+                Icons.photo_library_rounded,
+                color: AppColors.primary,
+              ),
               title: const Text('Pilih dari File'),
-              onTap: () =>
-                  Navigator.pop(context, 'galeri'),
+              onTap: () => Navigator.pop(context, 'galeri'),
             ),
             if (punyaFoto)
               ListTile(
                 leading: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.danger),
-                title: const Text('Hapus Foto Saat Ini',
-                    style: TextStyle(
-                        color: AppColors.danger)),
-                onTap: () =>
-                    Navigator.pop(context, 'hapus'),
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
+                ),
+                title: const Text(
+                  'Hapus Foto Saat Ini',
+                  style: TextStyle(color: AppColors.danger),
+                ),
+                onTap: () => Navigator.pop(context, 'hapus'),
               ),
             const SizedBox(height: 8),
           ],
@@ -281,20 +264,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     final file = await ImagePicker().pickImage(
-      source: aksi == 'kamera'
-          ? ImageSource.camera
-          : ImageSource.gallery,
+      source: aksi == 'kamera' ? ImageSource.camera : ImageSource.gallery,
       maxWidth: 512,
       imageQuality: 80,
     );
     if (file == null || !context.mounted) return;
-    final permanen =
-        await penyimpanan.simpanFotoProfil(file);
+    final permanen = await penyimpanan.simpanFotoProfil(file);
     final lama = cubit.state.fotoPath;
     cubit.updateFoto(permanen);
     // File lama sudah tak terpakai → hapus.
-    await penyimpanan.hapusFile(
-        lama == permanen ? null : lama);
+    await penyimpanan.hapusFile(lama == permanen ? null : lama);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -305,21 +284,27 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Widget _field(String label,
-      TextEditingController controller, IconData icon,
-      {int maxLines = 1,
-      TextInputType keyboard = TextInputType.text,
-      bool editable = true}) {
+  Widget _field(
+    String label,
+    TextEditingController controller,
+    IconData icon, {
+    int maxLines = 1,
+    TextInputType keyboard = TextInputType.text,
+    bool editable = true,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textDark)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textDark,
+            ),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: controller,
@@ -327,14 +312,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
             maxLines: maxLines,
             keyboardType: keyboard,
             decoration: InputDecoration(
-              prefixIcon: Icon(icon,
-                  color: editable
-                      ? AppColors.primary
-                      : AppColors.textGrey),
+              prefixIcon: Icon(
+                icon,
+                color: editable ? AppColors.primary : AppColors.textGrey,
+              ),
               filled: !editable,
-              fillColor: editable
-                  ? null
-                  : AppColors.background,
+              fillColor: editable ? null : AppColors.background,
             ),
           ),
         ],

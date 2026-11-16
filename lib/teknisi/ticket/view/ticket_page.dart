@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../notification/bloc/notification_cubit.dart';
@@ -13,15 +14,16 @@ class TicketPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.primaryDark,
       appBar: AppBar(
-          title: const Text('Ticketing'),
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white),
+        title: const Text('Ticketing'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.primary, AppColors.primaryDark],
+            colors: [AppColors.customerBlue, AppColors.primary],
           ),
         ),
         child: BlocBuilder<TicketCubit, TicketState>(
@@ -29,37 +31,30 @@ class TicketPage extends StatelessWidget {
             children: [
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(
-                    16, 12, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                 child: Row(
                   children: ['Semua', 'Baru', 'Proses', 'Selesai']
-                      .map((f) => Padding(
-                            padding:
-                                const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(f),
-                              selected: s.filter == f,
-                              selectedColor:
-                                  AppColors.primaryDark,
-                              backgroundColor:
-                                  Colors.white,
-                              checkmarkColor:
-                                  Colors.white,
-                              labelStyle: TextStyle(
-                                color: s.filter == f
-                                    ? Colors.white
-                                    : AppColors
-                                        .primaryDark,
-                                fontWeight:
-                                    FontWeight.w600,
-                              ),
-                              shape: const StadiumBorder(
-                                  side: BorderSide.none),
-                              onSelected: (_) => context
-                                  .read<TicketCubit>()
-                                  .setFilter(f),
+                      .map(
+                        (f) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(f),
+                            selected: s.filter == f,
+                            selectedColor: AppColors.primaryDark,
+                            backgroundColor: Colors.white,
+                            checkmarkColor: Colors.white,
+                            labelStyle: TextStyle(
+                              color: s.filter == f
+                                  ? Colors.white
+                                  : AppColors.primaryDark,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ))
+                            shape: const StadiumBorder(side: BorderSide.none),
+                            onSelected: (_) =>
+                                context.read<TicketCubit>().setFilter(f),
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -82,89 +77,65 @@ class TicketPage extends StatelessWidget {
                     itemBuilder: (_, i) {
                       final t = s.filtered[i];
                       return Container(
-                        margin: const EdgeInsets.only(
-                            bottom: 10),
-                        decoration:
-                            AppStyles.card.copyWith(
-                          border: Border.all(
-                            color: AppColors.border,
-                            width: 2,
-                          ),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: AppStyles.card.copyWith(
+                          border: Border.all(color: AppColors.border, width: 2),
                         ),
                         child: ListTile(
                           leading: Container(
-                            padding:
-                                const EdgeInsets.all(
-                                    10),
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                                color: _statusBg(t.status),
-                                borderRadius:
-                                    BorderRadius.circular(
-                                        16)),
+                              color: _statusBg(t.status),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                             child: Icon(
-                                _statusIcon(t.status),
-                                color: _statusColor(
-                                    t.status)),
+                              _statusIcon(t.status),
+                              color: _statusColor(t.status),
+                            ),
                           ),
                           title: Text(
-                              '${t.no} • ${t.judul}',
-                              style: const TextStyle(
-                                  fontWeight:
-                                      FontWeight.w600,
-                                  fontSize: 13)),
+                            '${t.no} • ${t.judul}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
                           subtitle: Text(
-                              '${t.customer}\nPrioritas: ${t.prioritas}',
-                              style: AppStyles.caption),
+                            '${t.customer}\nPrioritas: ${t.prioritas}',
+                            style: AppStyles.caption,
+                          ),
                           isThreeLine: true,
-                          trailing: PopupMenuButton<
-                              TicketStatus>(
-                            icon: const Icon(
-                                Icons.more_vert),
+                          trailing: PopupMenuButton<TicketStatus>(
+                            icon: const Icon(Icons.more_vert),
                             onSelected: (st) {
-                              context
-                                  .read<TicketCubit>()
-                                  .updateStatus(
-                                      t.no, st);
-                              context
-                                  .read<
-                                      NotificationCubit>()
-                                  .pushSpk(
-                                    t.no,
-                                    t.judul,
-                                    st ==
-                                            TicketStatus
-                                                .selesai
-                                        ? NotifType
-                                            .spkSelesai
-                                        : NotifType
-                                            .spkProses,
-                                  );
-                              ScaffoldMessenger.of(
-                                      context)
-                                  .showSnackBar(
+                              context.read<TicketCubit>().updateStatus(
+                                t.no,
+                                st,
+                              );
+                              context.read<NotificationCubit>().pushSpk(
+                                t.no,
+                                t.judul,
+                                st == TicketStatus.selesai
+                                    ? NotifType.spkSelesai
+                                    : NotifType.spkProses,
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
-                                      '${t.no} → ${st.name}'),
-                                  behavior:
-                                      SnackBarBehavior
-                                          .floating,
-                                  shape:
-                                      const StadiumBorder(),
+                                  content: Text('${t.no} → ${st.name}'),
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: const StadiumBorder(),
                                 ),
                               );
                             },
-                            itemBuilder: (_) =>
-                                const [
+                            itemBuilder: (_) => const [
                               PopupMenuItem(
-                                  value: TicketStatus
-                                      .proses,
-                                  child: Text(
-                                      'Mulai Kerjakan')),
+                                value: TicketStatus.proses,
+                                child: Text('Mulai Kerjakan'),
+                              ),
                               PopupMenuItem(
-                                  value: TicketStatus
-                                      .selesai,
-                                  child: Text(
-                                      'Selesaikan')),
+                                value: TicketStatus.selesai,
+                                child: Text('Selesaikan'),
+                              ),
                             ],
                           ),
                         ),

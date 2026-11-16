@@ -4,9 +4,15 @@ import 'package:flutter/material.dart';
 /// Primary brand: #0C70A4 — solid, tanpa transparansi di UI.
 abstract class AppColors {
   static const Color primary = Color(0xFF0C70A4);
-  static const Color primaryDark = Color(0xFF084E75);
+  static const Color primaryDark = Color(0xFF0B4C7C);
   static const Color primaryLight = Color(0xFFD6E9F5);
   static const Color primarySoft = Color(0xFF1488C2);
+
+  // Surface khusus modul pelanggan, mengikuti frame Customer Figma.
+  static const Color customerNavy = Color(0xFF0B4C7C);
+  static const Color customerPanel = Color(0xFFE3F6FD);
+  static const Color customerPanelAlt = Color(0xFFE2F6FC);
+  static const Color customerBlue = Color(0xFF2BA5CD);
 
   static const Color background = Color(0xFFEEF3F7);
   static const Color surface = Colors.white;

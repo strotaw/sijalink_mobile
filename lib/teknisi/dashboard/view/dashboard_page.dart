@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/responsive.dart';
 import '../../customer/view/customer_page.dart';
@@ -10,7 +11,7 @@ import '../bloc/dashboard_bloc.dart';
 import '../bloc/dashboard_event.dart';
 import '../bloc/dashboard_state.dart';
 
-/// Shell Android teknisi dengan BottomNavigationBar.
+/// Shell Android teknisi mengikuti footer pada frame Figma.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
@@ -18,10 +19,9 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DashboardBloc, DashboardState>(
       builder: (context, state) {
+        final dashboard = context.read<DashboardBloc>();
         return Scaffold(
-          // Semua tab tanpa AppBar — header (nama halaman
-          // + lonceng) ada di dalam tiap halaman.
-          backgroundColor: AppColors.primaryDark,
+          backgroundColor: AppColors.customerNavy,
           body: IndexedStack(
             index: state.activeMenu.index,
             children: const [
@@ -32,64 +32,50 @@ class DashboardPage extends StatelessWidget {
             ],
           ),
           bottomNavigationBar: Container(
-            color: AppColors.primaryDark,
+            color: AppColors.customerNavy,
             child: SafeArea(
               top: false,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                    context.rs(16),
-                    context.rs(12),
-                    context.rs(16),
-                    context.rs(12)),
+                  context.rs(11),
+                  context.rs(7),
+                  context.rs(11),
+                  context.rs(7),
+                ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     _navItem(
                       context,
-                      selected:
-                          state.activeMenu ==
-                              TeknisiMenu.beranda,
-                      icon: Icons.home_rounded,
-                      label: 'Beranda',
-                      onTap: () => context
-                          .read<DashboardBloc>()
-                          .add(MenuChanged(
-                              TeknisiMenu.beranda)),
+                      selected: state.activeMenu == TeknisiMenu.beranda,
+                      icon: Icons.dashboard_rounded,
+                      label: 'Dashboard',
+                      onTap: () =>
+                          dashboard.add(MenuChanged(TeknisiMenu.beranda)),
                     ),
                     _navItem(
                       context,
-                      selected:
-                          state.activeMenu ==
-                              TeknisiMenu.customer,
+                      selected: state.activeMenu == TeknisiMenu.genieAcs,
+                      icon: Icons.router_rounded,
+                      label: 'GenieACS',
+                      onTap: () =>
+                          dashboard.add(MenuChanged(TeknisiMenu.genieAcs)),
+                    ),
+                    _navItem(
+                      context,
+                      selected: state.activeMenu == TeknisiMenu.customer,
                       icon: Icons.people_rounded,
                       label: 'Customer',
-                      onTap: () => context
-                          .read<DashboardBloc>()
-                          .add(MenuChanged(
-                              TeknisiMenu.customer)),
+                      onTap: () =>
+                          dashboard.add(MenuChanged(TeknisiMenu.customer)),
                     ),
                     _navItem(
                       context,
-                      selected:
-                          state.activeMenu ==
-                              TeknisiMenu.genieAcs,
-                      icon: Icons.cloud_rounded,
-                      label: 'GenieACS',
-                      onTap: () => context
-                          .read<DashboardBloc>()
-                          .add(MenuChanged(
-                              TeknisiMenu.genieAcs)),
-                    ),
-                    _navItem(
-                      context,
-                      selected:
-                          state.activeMenu ==
-                              TeknisiMenu.profil,
+                      selected: state.activeMenu == TeknisiMenu.profil,
                       icon: Icons.person_rounded,
                       label: 'Profil',
-                      onTap: () => context
-                          .read<DashboardBloc>()
-                          .add(MenuChanged(
-                              TeknisiMenu.profil)),
+                      onTap: () =>
+                          dashboard.add(MenuChanged(TeknisiMenu.profil)),
                     ),
                   ],
                 ),
@@ -102,75 +88,51 @@ class DashboardPage extends StatelessWidget {
   }
 }
 
-/// Item nav custom: belum aktif = ikon saja (lingkaran putih,
-/// ikon biru, lebar tetap); aktif = pill biru memenuhi sisa
-/// ruang (ikon putih + label full di kanan).
 Widget _navItem(
   BuildContext context, {
   required bool selected,
   required IconData icon,
   required String label,
   required VoidCallback onTap,
-}) {
-  final lingkaran = AnimatedContainer(
-    duration: const Duration(milliseconds: 250),
-    width: context.rs(52),
-    height: context.rs(52),
-    decoration: BoxDecoration(
-      color:
-          selected ? Colors.transparent : Colors.white,
-      shape: BoxShape.circle,
-    ),
-    child: Icon(icon,
-        color: selected
-            ? Colors.white
-            : AppColors.primary,
-        size: context.rs(35)),
-  );
-
-  final isi = selected
-      ? Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            lingkaran,
-            SizedBox(width: context.rs(2)),
-            Flexible(
-              child: Text(label,
-                  maxLines: 1,
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: context.rs(13),
-                      fontWeight: FontWeight.w700)),
-            ),
-            SizedBox(width: context.rs(12)),
-          ],
-        )
-      : Center(child: lingkaran);
-
-  final bungkus = AnimatedContainer(
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeOut,
-    height: context.rs(60),
-    margin: EdgeInsets.symmetric(
-        horizontal: context.rs(4)),
-    decoration: BoxDecoration(
-      color: selected
-          ? AppColors.primary
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(100),
-    ),
-    child: GestureDetector(
+}) => AnimatedContainer(
+  duration: const Duration(milliseconds: 220),
+  curve: Curves.easeOut,
+  width: context.rs(selected ? 140 : 50),
+  height: context.rs(50),
+  decoration: BoxDecoration(
+    color: selected ? AppColors.customerBlue : Colors.white,
+    borderRadius: BorderRadius.circular(context.rs(28)),
+  ),
+  child: Material(
+    color: Colors.transparent,
+    child: InkWell(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: isi,
+      borderRadius: BorderRadius.circular(context.rs(28)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: selected ? Colors.white : AppColors.customerNavy,
+            size: context.rs(24),
+          ),
+          if (selected) ...[
+            SizedBox(width: context.rs(8)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: context.rs(12),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     ),
-  );
-
-  // Aktif memenuhi sisa ruang, lainnya minggir
-  // selebar ikon agar label tampil penuh.
-  if (selected) {
-    return Expanded(child: bungkus);
-  }
-  return SizedBox(width: context.rs(64), child: bungkus);
-}
+  ),
+);
