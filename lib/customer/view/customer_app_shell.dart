@@ -5,6 +5,10 @@ import '../../auth/bloc/auth_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/responsive.dart';
 import '../bloc/customer_report_cubit.dart';
+import 'customer_bills_page.dart';
+import 'customer_guide_page.dart';
+import 'customer_package_page.dart';
+import 'customer_profile_page.dart';
 import 'customer_report_pages.dart';
 
 class CustomerAppShell extends StatelessWidget {
@@ -33,63 +37,124 @@ class _CustomerShellBody extends StatefulWidget {
 
 class _CustomerShellBodyState extends State<_CustomerShellBody> {
   int _tab = 0;
+  bool _showingGuide = false;
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthCubit>().state.user;
     final name = user?.nama ?? 'Hanni Christopher';
+    final email = user?.email ?? '';
+
+    final homeChild = _showingGuide
+        ? CustomerGuideContent(onCreateReport: _buatLaporan)
+        : _DashboardContent(
+            onOpenPackage: _openMyPackage,
+            onOpenNetwork: _showNetworkInfo,
+            onOpenGuide: () => setState(() => _showingGuide = true),
+            onOpenAllMenu: _showAllMenuSheet,
+            onOpenReports: () => setState(() => _tab = 1),
+            onOpenBills: () => setState(() => _tab = 2),
+          );
+
     final pages = [
-      _DashboardContent(
-        onOpenReports: () => setState(() => _tab = 1),
-        onOpenBills: () => setState(() => _tab = 2),
-        onShowInfo: _showNetworkInfo,
-      ),
+      homeChild,
       CustomerReportListPage(onAdd: _buatLaporan),
-      const _BillsContent(),
-      _CustomerProfileContent(name: name, email: user?.email ?? ''),
+      const CustomerBillsContent(),
+      const SizedBox.shrink(),
     ];
 
+    final isProfileTab = _tab == 3;
+
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: isProfileTab
+          ? const Color(0xFF1389E0)
+          : AppColors.primary,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            SizedBox(
-              height: context.rs(80),
-              child: _tab == 0
-                  ? _CustomerWelcome(name: name)
-                  : _CustomerTitle(
-                      title: const [
-                        'Dashboard',
-                        'Riwayat Laporan',
-                        'Tagihan',
-                        'Profil',
-                      ][_tab],
-                      onBack: _tab == 1 ? () => setState(() => _tab = 0) : null,
+            if (isProfileTab)
+              Expanded(
+                child: ColoredBox(
+                  color: const Color(0xFF257FAE),
+                  child: CustomerProfileView(name: name, email: email),
+                ),
+              )
+            else ...[
+              SizedBox(
+                height: context.rs(80),
+                child: _tab == 0 && !_showingGuide
+                    ? _CustomerWelcome(name: name)
+                    : _CustomerTitle(
+                        title: _showingGuide
+                            ? 'Panduan'
+                            : const [
+                                'Dashboard',
+                                'Riwayat Laporan',
+                                'Tagihan',
+                                'Profil',
+                              ][_tab],
+                        onBack: _showingGuide
+                            ? () => setState(() => _showingGuide = false)
+                            : (_tab == 1 || _tab == 2)
+                            ? () => setState(() => _tab = 0)
+                            : null,
+                      ),
+              ),
+              Expanded(
+                child: ColoredBox(
+                  color: const Color(0xFF257FAE),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.customerPanel,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                        bottom: Radius.circular(50),
+                      ),
                     ),
-            ),
-            Expanded(
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.customerPanel,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(28),
-                    bottom: Radius.circular(50),
+                    clipBehavior: Clip.antiAlias,
+                    child: IndexedStack(
+                      index: _tab.clamp(0, 2),
+                      children: pages.sublist(0, 3),
+                    ),
                   ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: IndexedStack(index: _tab, children: pages),
               ),
-            ),
+            ],
             _CustomerBottomNavigation(
               selectedIndex: _tab,
-              onSelected: (index) => setState(() => _tab = index),
+              onSelected: (index) => setState(() {
+                _tab = index;
+                if (index != 0 || _showingGuide) {
+                  _showingGuide = false;
+                }
+              }),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _openMyPackage() async {
+    final overview = context.read<CustomerOverviewCubit>().state;
+    final openBills = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CustomerPackagePage(
+          overview: overview,
+          onOpenReports: () => setState(() {
+            _showingGuide = false;
+            _tab = 1;
+          }),
+        ),
+      ),
+    );
+    if (openBills == true && mounted) {
+      setState(() {
+        _showingGuide = false;
+        _tab = 2;
+      });
+    }
   }
 
   Future<void> _buatLaporan() async {
@@ -104,7 +169,10 @@ class _CustomerShellBodyState extends State<_CustomerShellBody> {
           photos: created.photos,
         );
         if (!mounted) return;
-        setState(() => _tab = 1);
+        setState(() {
+          _showingGuide = false;
+          _tab = 1;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Laporan berhasil dikirim')),
         );
@@ -118,8 +186,196 @@ class _CustomerShellBodyState extends State<_CustomerShellBody> {
   }
 
   void _showNetworkInfo() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Informasi jaringan pelanggan')),
+    final overview = context.read<CustomerOverviewCubit>().state;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.customerPanel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.rs(20)),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.all(context.rs(20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Status Jaringan',
+                style: TextStyle(
+                  color: AppColors.customerNavy,
+                  fontSize: context.rs(18),
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              SizedBox(height: context.rs(12)),
+              Container(
+                padding: EdgeInsets.all(context.rs(16)),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(context.rs(14)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.wifi_rounded, color: AppColors.success),
+                        SizedBox(width: context.rs(12)),
+                        Expanded(
+                          child: Text(
+                            overview?.connectionStatus ?? 'Terhubung',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: context.rs(15),
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          overview?.speed ?? '45 Mbps',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: context.rs(13),
+                            color: AppColors.customerNavy,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (overview?.maintenanceNotice != null &&
+                        overview!.maintenanceNotice!.isNotEmpty) ...[
+                      SizedBox(height: context.rs(12)),
+                      Text(
+                        'Info pemeliharaan: ${overview.maintenanceNotice}',
+                        style: TextStyle(
+                          fontSize: context.rs(12),
+                          color: const Color(0xFFBD5E0A),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(height: context.rs(14)),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    setState(() => _showingGuide = true);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.customerNavy,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(context.rs(14)),
+                    ),
+                  ),
+                  child: const Text('Buka Panduan Troubleshooting'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAllMenuSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.customerPanel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.rs(20)),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.all(context.rs(20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Semua Layanan',
+                style: TextStyle(
+                  color: AppColors.customerNavy,
+                  fontSize: context.rs(18),
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              SizedBox(height: context.rs(12)),
+              Wrap(
+                spacing: context.rs(12),
+                runSpacing: context.rs(12),
+                children: [
+                  _MenuShortcut(
+                    icon: Icons.router_rounded,
+                    label: 'Paket Saya',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _openMyPackage();
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.wifi_rounded,
+                    label: 'Jaringan',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _showNetworkInfo();
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.help_outline_rounded,
+                    label: 'Panduan',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _showingGuide = true);
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.headset_mic_rounded,
+                    label: 'Riwayat Laporan',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _tab = 1);
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.add_circle_outline_rounded,
+                    label: 'Buat Laporan',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _buatLaporan();
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Tagihan',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _tab = 2);
+                    },
+                  ),
+                  _MenuShortcut(
+                    icon: Icons.person_rounded,
+                    label: 'Profil Akun',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      setState(() => _tab = 3);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -235,13 +491,19 @@ class _CustomerTitle extends StatelessWidget {
 }
 
 class _DashboardContent extends StatelessWidget {
+  final VoidCallback onOpenPackage;
+  final VoidCallback onOpenNetwork;
+  final VoidCallback onOpenGuide;
+  final VoidCallback onOpenAllMenu;
   final VoidCallback onOpenReports;
   final VoidCallback onOpenBills;
-  final VoidCallback onShowInfo;
   const _DashboardContent({
+    required this.onOpenPackage,
+    required this.onOpenNetwork,
+    required this.onOpenGuide,
+    required this.onOpenAllMenu,
     required this.onOpenReports,
     required this.onOpenBills,
-    required this.onShowInfo,
   });
 
   @override
@@ -255,12 +517,13 @@ class _DashboardContent extends StatelessWidget {
     children: [
       _PlanCard(),
       SizedBox(height: context.rs(19)),
-      _PaymentCard(),
+      _PaymentCard(onTap: onOpenBills),
       SizedBox(height: context.rs(19)),
       _QuickActions(
-        onOpenReports: onOpenReports,
-        onOpenBills: onOpenBills,
-        onShowInfo: onShowInfo,
+        onOpenPackage: onOpenPackage,
+        onOpenNetwork: onOpenNetwork,
+        onOpenGuide: onOpenGuide,
+        onOpenAllMenu: onOpenAllMenu,
       ),
       SizedBox(height: context.rs(19)),
       _MaintenanceNotice(),
@@ -277,7 +540,7 @@ class _PlanCard extends StatelessWidget {
       (cubit) => cubit.state,
     );
     return Container(
-      height: context.rs(93),
+      constraints: BoxConstraints(minHeight: context.rs(93)),
       padding: EdgeInsets.fromLTRB(
         context.rs(17),
         context.rs(14),
@@ -290,50 +553,50 @@ class _PlanCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(context.rs(16)),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Text(
-                '${overview?.connectionStatus ?? 'Memuat status'}  •  Paket aktif',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  '${overview?.connectionStatus ?? 'Memuat status'}  •  Paket aktif',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                overview?.planName ?? 'Memuat paket...',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: context.rs(26),
-                  fontWeight: FontWeight.w900,
+              SizedBox(width: context.rs(8)),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.rs(8),
+                  vertical: context.rs(3),
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8CABC1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  overview?.speed ?? '-- Mbps',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: context.rs(8),
-                vertical: context.rs(3),
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8CABC1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                overview?.speed ?? '-- Mbps',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+          SizedBox(height: context.rs(14)),
+          Text(
+            overview?.planName ?? 'Memuat paket...',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: context.rs(26),
+              fontWeight: FontWeight.w900,
             ),
           ),
         ],
@@ -343,6 +606,9 @@ class _PlanCard extends StatelessWidget {
 }
 
 class _PaymentCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PaymentCard({required this.onTap});
+
   @override
   Widget build(BuildContext context) {
     final overview = context.select<CustomerOverviewCubit, CustomerOverview?>(
@@ -350,102 +616,112 @@ class _PaymentCard extends StatelessWidget {
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(context.rs(14)),
-      child: Column(
-        children: [
-          Container(
-            height: context.rs(37),
-            padding: EdgeInsets.symmetric(horizontal: context.rs(18)),
-            color: AppColors.customerNavy,
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Riwayat Pembayaran',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+      child: Material(
+        color: Colors.white,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            children: [
+              Container(
+                height: context.rs(37),
+                padding: EdgeInsets.symmetric(horizontal: context.rs(18)),
+                color: AppColors.customerNavy,
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Riwayat Pembayaran',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
-                  ),
+                    Icon(
+                      Icons.chevron_right,
+                      color: Colors.white,
+                      size: context.rs(24),
+                    ),
+                  ],
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.white,
-                  size: context.rs(24),
+              ),
+              Container(
+                constraints: BoxConstraints(minHeight: context.rs(72)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.rs(18),
+                  vertical: context.rs(12),
                 ),
-              ],
-            ),
-          ),
-          Container(
-            height: context.rs(72),
-            color: Colors.white,
-            padding: EdgeInsets.symmetric(horizontal: context.rs(18)),
-            child: Row(
-              children: [
-                _IconTile(
-                  icon: Icons.receipt_long_rounded,
-                  bg: const Color(0xFFCEECDC),
-                  fg: AppColors.success,
-                ),
-                SizedBox(width: context.rs(18)),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        overview?.planName ?? 'Memuat paket...',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
+                child: Row(
+                  children: [
+                    _IconTile(
+                      icon: Icons.receipt_long_rounded,
+                      bg: const Color(0xFFCEECDC),
+                      fg: AppColors.success,
+                    ),
+                    SizedBox(width: context.rs(18)),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            overview?.planName ?? 'Memuat paket...',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                          Text(
+                            'Paket ${overview?.speed ?? '--'}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF8CABC1),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Paket ${overview?.speed ?? '--'}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF8CABC1),
-                        ),
+                    ),
+                    Text(
+                      overview?.monthlyPrice ?? '--',
+                      style: TextStyle(
+                        fontSize: context.rs(16),
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Text(
-                  overview?.monthlyPrice ?? '--',
-                  style: TextStyle(
-                    fontSize: context.rs(16),
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _QuickActions extends StatelessWidget {
-  final VoidCallback onOpenReports;
-  final VoidCallback onOpenBills;
-  final VoidCallback onShowInfo;
+  final VoidCallback onOpenPackage;
+  final VoidCallback onOpenNetwork;
+  final VoidCallback onOpenGuide;
+  final VoidCallback onOpenAllMenu;
   const _QuickActions({
-    required this.onOpenReports,
-    required this.onOpenBills,
-    required this.onShowInfo,
+    required this.onOpenPackage,
+    required this.onOpenNetwork,
+    required this.onOpenGuide,
+    required this.onOpenAllMenu,
   });
 
   @override
   Widget build(BuildContext context) {
     final actions = [
-      (Icons.router_rounded, 'Paket Saya', onOpenBills),
-      (Icons.wifi_rounded, 'Jaringan', onShowInfo),
-      (Icons.help_outline_rounded, 'Panduan', onShowInfo),
-      (Icons.grid_view_rounded, 'Semua', onOpenReports),
+      (Icons.router_rounded, 'Paket Saya', onOpenPackage),
+      (Icons.wifi_rounded, 'Jaringan', onOpenNetwork),
+      (Icons.help_outline_rounded, 'Panduan', onOpenGuide),
+      (Icons.grid_view_rounded, 'Semua', onOpenAllMenu),
     ];
     return Column(
       children: [
@@ -455,37 +731,40 @@ class _QuickActions extends StatelessWidget {
             for (var i = 0; i < actions.length; i++)
               SizedBox(
                 width: context.rs(70),
-                child: Column(
-                  children: [
-                    InkWell(
-                      onTap: actions[i].$3,
-                      borderRadius: BorderRadius.circular(context.rs(20)),
-                      child: Container(
-                        width: context.rs(70),
-                        height: context.rs(70),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(context.rs(20)),
-                          border: Border.all(color: const Color(0xFFD5D5D5)),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: actions[i].$3,
+                    borderRadius: BorderRadius.circular(context.rs(20)),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: context.rs(70),
+                          height: context.rs(70),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(context.rs(20)),
+                            border: Border.all(color: const Color(0xFFD5D5D5)),
+                          ),
+                          child: Icon(
+                            actions[i].$1,
+                            size: context.rs(31),
+                            color: AppColors.customerNavy,
+                          ),
                         ),
-                        child: Icon(
-                          actions[i].$1,
-                          size: context.rs(31),
-                          color: AppColors.customerNavy,
+                        SizedBox(height: context.rs(9)),
+                        Text(
+                          actions[i].$2,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: AppColors.customerNavy,
+                            fontSize: context.rs(12),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    SizedBox(height: context.rs(9)),
-                    Text(
-                      actions[i].$2,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: AppColors.customerNavy,
-                        fontSize: context.rs(12),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
           ],
@@ -651,202 +930,48 @@ class _IconTile extends StatelessWidget {
   );
 }
 
-class _BillsContent extends StatelessWidget {
-  const _BillsContent();
-
-  @override
-  Widget build(BuildContext context) {
-    final overview = context.select<CustomerOverviewCubit, CustomerOverview?>(
-      (cubit) => cubit.state,
-    );
-    return ListView(
-      padding: EdgeInsets.all(context.rs(20)),
-      children: [
-        Container(
-          padding: EdgeInsets.all(context.rs(20)),
-          decoration: BoxDecoration(
-            color: AppColors.customerNavy,
-            borderRadius: BorderRadius.circular(context.rs(20)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Tagihan bulan ini',
-                style: TextStyle(color: Colors.white70),
-              ),
-              SizedBox(height: 8),
-              Text(
-                overview?.monthlyPrice ?? '--',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Jatuh tempo ${overview?.dueDate ?? 'memuat...'}',
-                style: TextStyle(color: Colors.white),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: context.rs(18)),
-        const Text(
-          'Riwayat Pembayaran',
-          style: TextStyle(
-            color: AppColors.customerNavy,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        SizedBox(height: context.rs(10)),
-        Container(
-          padding: EdgeInsets.all(context.rs(16)),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(context.rs(16)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: AppColors.success),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '${overview?.planName ?? 'Paket'} · ${overview?.lastPaymentPeriod ?? 'memuat...'}',
-                ),
-              ),
-              Text(
-                overview?.monthlyPrice ?? '--',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CustomerProfileContent extends StatelessWidget {
-  final String name;
-  final String email;
-  const _CustomerProfileContent({required this.name, required this.email});
-
-  @override
-  Widget build(BuildContext context) {
-    final overview = context.select<CustomerOverviewCubit, CustomerOverview?>(
-      (cubit) => cubit.state,
-    );
-    return ListView(
-      padding: EdgeInsets.all(context.rs(20)),
-      children: [
-        CircleAvatar(
-          radius: context.rs(42),
-          backgroundColor: Colors.white,
-          child: Text(
-            name
-                .split(' ')
-                .take(2)
-                .map((e) => e.isEmpty ? '' : e[0])
-                .join()
-                .toUpperCase(),
-            style: TextStyle(
-              color: AppColors.customerNavy,
-              fontSize: context.rs(24),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        SizedBox(height: context.rs(12)),
-        Text(
-          name,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: context.rs(20),
-            fontWeight: FontWeight.w700,
-            color: AppColors.customerNavy,
-          ),
-        ),
-        Text(
-          email,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textGrey),
-        ),
-        SizedBox(height: context.rs(24)),
-        _ProfileRow(
-          icon: Icons.location_on_outlined,
-          title: 'Alamat',
-          value: overview?.address ?? 'Memuat alamat...',
-        ),
-        _ProfileRow(
-          icon: Icons.phone_outlined,
-          title: 'Telepon',
-          value: overview?.phone ?? 'Memuat nomor telepon...',
-        ),
-        SizedBox(height: context.rs(20)),
-        ElevatedButton.icon(
-          onPressed: () => context.read<AuthCubit>().logout(),
-          icon: const Icon(Icons.logout),
-          label: const Text('Keluar'),
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-        ),
-      ],
-    );
-  }
-}
-
-class _ProfileRow extends StatelessWidget {
+class _MenuShortcut extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final String value;
-  const _ProfileRow({
+  final String label;
+  final VoidCallback onTap;
+  const _MenuShortcut({
     required this.icon,
-    required this.title,
-    required this.value,
+    required this.label,
+    required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: context.rs(12)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textDark,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(context.rs(14)),
+    child: Container(
+      width: context.rs(96),
+      padding: EdgeInsets.symmetric(
+        vertical: context.rs(12),
+        horizontal: context.rs(8),
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(context.rs(14)),
+        border: Border.all(color: const Color(0xFFD5D5D5)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: AppColors.customerNavy, size: context.rs(26)),
+          SizedBox(height: context.rs(6)),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.customerNavy,
+              fontSize: context.rs(11),
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        SizedBox(height: context.rs(6)),
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.rs(16),
-            vertical: context.rs(14),
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(50),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.white),
-              SizedBox(width: context.rs(10)),
-              Expanded(
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

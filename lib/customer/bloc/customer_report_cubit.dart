@@ -216,7 +216,31 @@ class CustomerReportCubit extends Cubit<CustomerReportState> {
   }
 }
 
-/// Ringkasan akun pelanggan yang ditampilkan di dashboard, tagihan, dan profil.
+/// Status tagihan bulan berjalan pelanggan.
+enum CustomerBillStatus { unpaid, pendingConfirmation, paid }
+
+/// Metode pembayaran yang tersedia untuk tagihan pelanggan.
+enum CustomerPaymentMethod { virtualAccount, ewallet, minimarket }
+
+/// Riwayat pembayaran pelanggan.
+class CustomerPaymentRecord extends Equatable {
+  final String planName;
+  final String speed;
+  final String amount;
+  final String period;
+
+  const CustomerPaymentRecord({
+    required this.planName,
+    required this.speed,
+    required this.amount,
+    required this.period,
+  });
+
+  @override
+  List<Object?> get props => [planName, speed, amount, period];
+}
+
+/// Ringkasan akun pelanggan yang ditampilkan di dashboard, paket, tagihan, dan profil.
 class CustomerOverview extends Equatable {
   final String connectionStatus;
   final String planName;
@@ -227,6 +251,14 @@ class CustomerOverview extends Equatable {
   final String address;
   final String phone;
   final String? maintenanceNotice;
+  final String customerNumber;
+  final String activeSince;
+  final String nextBillingDate;
+  final String billingTitle;
+  final String servicePeriod;
+  final CustomerBillStatus billStatus;
+  final CustomerPaymentMethod? selectedPaymentMethod;
+  final List<CustomerPaymentRecord> paymentHistory;
 
   const CustomerOverview({
     required this.connectionStatus,
@@ -238,7 +270,40 @@ class CustomerOverview extends Equatable {
     required this.address,
     required this.phone,
     this.maintenanceNotice,
+    this.customerNumber = 'SLU-001234',
+    this.activeSince = '12 Maret 2026',
+    this.nextBillingDate = '1 November 2026',
+    this.billingTitle = 'Tagihan Oktober 2026',
+    this.servicePeriod = 'Oktober 2026',
+    this.billStatus = CustomerBillStatus.unpaid,
+    this.selectedPaymentMethod,
+    this.paymentHistory = const [],
   });
+
+  CustomerOverview copyWith({
+    String? phone,
+    CustomerBillStatus? billStatus,
+    CustomerPaymentMethod? selectedPaymentMethod,
+    List<CustomerPaymentRecord>? paymentHistory,
+  }) => CustomerOverview(
+    connectionStatus: connectionStatus,
+    planName: planName,
+    speed: speed,
+    monthlyPrice: monthlyPrice,
+    dueDate: dueDate,
+    lastPaymentPeriod: lastPaymentPeriod,
+    address: address,
+    phone: phone ?? this.phone,
+    maintenanceNotice: maintenanceNotice,
+    customerNumber: customerNumber,
+    activeSince: activeSince,
+    nextBillingDate: nextBillingDate,
+    billingTitle: billingTitle,
+    servicePeriod: servicePeriod,
+    billStatus: billStatus ?? this.billStatus,
+    selectedPaymentMethod: selectedPaymentMethod ?? this.selectedPaymentMethod,
+    paymentHistory: paymentHistory ?? this.paymentHistory,
+  );
 
   @override
   List<Object?> get props => [
@@ -251,6 +316,14 @@ class CustomerOverview extends Equatable {
     address,
     phone,
     maintenanceNotice,
+    customerNumber,
+    activeSince,
+    nextBillingDate,
+    billingTitle,
+    servicePeriod,
+    billStatus,
+    selectedPaymentMethod,
+    paymentHistory,
   ];
 }
 
@@ -266,11 +339,32 @@ class DemoCustomerOverviewRepository implements CustomerOverviewRepository {
         planName: 'Paket Josjis 2',
         speed: '45 Mbps',
         monthlyPrice: 'Rp250.000',
-        dueDate: '24 Oktober 2026',
+        dueDate: '28 Oktober 2026',
         lastPaymentPeriod: 'September 2026',
         address: 'Jl. Merpati No. 12, Timur',
         phone: '0812-3456-7890',
-        maintenanceNotice: 'Sabtu, 24 Oktober pukul 07.00 sampai 10.00. Koneksi bisa terputus singkat',
+        maintenanceNotice:
+            'Sabtu, 24 Oktober pukul 07.00 sampai 10.00. Koneksi bisa terputus singkat',
+        customerNumber: 'SLU-001234',
+        activeSince: '12 Maret 2026',
+        nextBillingDate: '1 November 2026',
+        billingTitle: 'Tagihan Oktober 2026',
+        servicePeriod: 'Oktober 2026',
+        billStatus: CustomerBillStatus.unpaid,
+        paymentHistory: [
+          CustomerPaymentRecord(
+            planName: 'Paket Josjis 2',
+            speed: 'Paket 45 Mbps',
+            amount: 'Rp250.000',
+            period: 'September 2026',
+          ),
+          CustomerPaymentRecord(
+            planName: 'Paket Josjis 2',
+            speed: 'Paket 45 Mbps',
+            amount: 'Rp250.000',
+            period: 'Agustus 2026',
+          ),
+        ],
       );
 }
 
@@ -293,5 +387,23 @@ class CustomerOverviewCubit extends Cubit<CustomerOverview?> {
     } catch (_) {
       if (!isClosed) emit(null);
     }
+  }
+
+  void submitPayment(CustomerPaymentMethod method) {
+    final current = state;
+    if (current == null || isClosed) return;
+    emit(
+      current.copyWith(
+        billStatus: CustomerBillStatus.pendingConfirmation,
+        selectedPaymentMethod: method,
+      ),
+    );
+  }
+
+  void updatePhone(String newPhone) {
+    final current = state;
+    final trimmed = newPhone.trim();
+    if (current == null || trimmed.isEmpty || isClosed) return;
+    emit(current.copyWith(phone: trimmed));
   }
 }
